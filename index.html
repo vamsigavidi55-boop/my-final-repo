@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stock Market Dashboard</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0; padding: 0; background-color: #f0f2f5;
+  }
+  .dashboard {
+    max-width: 1200px;
+    margin: auto; padding: 20px;
+  }
+  header {
+    background-color: #333;
+    color: white;
+    padding: 10px 0;
+    text-align: center;
+  }
+  main {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+  }
+  .watchlist, .stock-details {
+    background-color: white;
+    padding: 20px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    width: 48%;
+  }
+  .search-section {
+    margin-top: 20px;
+    background-color: white;
+    padding: 20px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  h2 {
+    margin-top: 0;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    cursor: pointer;
+    position: relative;
+  }
+  li:hover {
+    background-color: #f0f2f5;
+  }
+  li button {
+    display: none;
+    position: absolute;
+    right: 10px;
+    top: 10px;
+  }
+  li:hover button {
+    display: inline-block;
+  }
+  #stock-info {
+    font-size: 1.2em;
+  }
+  #search {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+  #stock-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #stock-table th, #stock-table td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: left;
+  }
+  #stock-table tr:hover {
+    background-color: #f0f2f5;
+  }
+  #stock-table th {
+    background-color: #f4f4f4;
+  }
+  .positive {
+    color: green;
+  }
+  .negative {
+    color: red;
+  }
+  .actions {
+    display: flex;
+    gap: 5px;
+  }
+  button {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  button.add {
+    background-color: green;
+    color: white;
+  }
+  button.remove {
+    background-color: red;
+    color: white;
+  }
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <header>
+    <h1>Stock Market Dashboard</h1>
+  </header>
+  <main>
+    <div class="watchlist">
+      <h2>Watchlist</h2>
+      <ul id="watchlist">
+        <!-- Watchlist dynamically added here -->
+      </ul>
+    </div>
+    <div class="stock-details">
+      <h2>Stock Details</h2>
+      <div id="stock-info">Select a stock to see details</div>
+    </div>
+  </main>
+  <section class="search-section">
+    <input type="text" id="search" placeholder="Search for stocks..." />
+    <table id="stock-table">
+      <thead>
+        <tr>
+          <th>Stock Name</th>
+          <th>Price</th>
+          <th>Change</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Stock list dynamically added here -->
+      </tbody>
+    </table>
+  </section>
+</div>
+<script>
+  // Demo stock data
+  const stocks = [
+    {symbol:'AAPL', name:'Apple Inc.', price:171.14, change:1.23},
+    {symbol:'GOOGL', name:'Alphabet Inc.', price:134.56, change:-0.89},
+    {symbol:'AMZN', name:'Amazon.com', price:92.36, change:2.47},
+    {symbol:'TSLA', name:'Tesla Inc.', price:265.32, change:-3.21},
+    {symbol:'MSFT', name:'Microsoft Corp.', price:300.67, change:0.99}
+  ];
+
+  const watchlist = [];
+
+  const watchlistEl = document.getElementById('watchlist');
+  const stockInfoEl = document.getElementById('stock-info');
+  const stockTableBody = document.querySelector('#stock-table tbody');
+  const searchInput = document.getElementById('search');
+
+  function renderStocks(filter = '') {
+    stockTableBody.innerHTML = '';
+    const filteredStocks = stocks.filter(stock => 
+      stock.name.toLowerCase().includes(filter.toLowerCase()) || 
+      stock.symbol.toLowerCase().includes(filter.toLowerCase())
+    );
+    filteredStocks.forEach(stock => {
+      const row = document.createElement('tr');
+      
+      const nameCell = document.createElement('td');
+      nameCell.textContent = stock.name + ' (' + stock.symbol + ')';
+      nameCell.style.cursor = 'pointer';
+      nameCell.onclick = () => showStockDetails(stock);
+      row.appendChild(nameCell);
+
+      const priceCell = document.createElement('td');
+      priceCell.textContent = stock.price.toFixed(2);
+      row.appendChild(priceCell);
+
+      const changeCell = document.createElement('td');
+      changeCell.textContent = (stock.change >= 0 ? '+' : '') + stock.change.toFixed(2);
+      changeCell.className = stock.change >=0 ? 'positive' : 'negative';
+      row.appendChild(changeCell);
+
+      const actionsCell = document.createElement('td');
+      const button = document.createElement('button');
+      button.textContent = watchlist.includes(stock.symbol) ? 'Remove' : 'Add';
+      button.className = watchlist.includes(stock.symbol) ? 'remove' : 'add';
+      button.onclick = (e) => {
+        e.stopPropagation();
+        toggleWatchlist(stock.symbol);
+      };
+      actionsCell.appendChild(button);
+      row.appendChild(actionsCell);
+
+      stockTableBody.appendChild(row);
+    });
+  }
+
+  function toggleWatchlist(symbol) {
+    const index = watchlist.indexOf(symbol);
+    if(index >= 0) {
+      watchlist.splice(index,1);
+    } else {
+      watchlist.push(symbol);
+    }
+    renderWatchlist();
+    renderStocks(searchInput.value);
+  }
+
+  function renderWatchlist() {
+    watchlistEl.innerHTML = '';
+    watchlist.forEach(symbol => {
+      const stock = stocks.find(s => s.symbol === symbol);
+      if(stock) {
+        const li = document.createElement('li');
+        li.textContent = stock.name + ' (' + stock.symbol + ')';
+        const removeBtn = document.createElement('button');
+        removeBtn.textContent = 'Remove';
+        removeBtn.onclick = () => {
+          toggleWatchlist(symbol);
+        };
+        li.appendChild(removeBtn);
+        watchlistEl.appendChild(li);
+      }
+    });
+  }
+
+  function showStockDetails(stock) {
+    stockInfoEl.innerHTML = `
+      <h3>${stock.name} (${stock.symbol})</h3>
+      <p>Price: $${stock.price.toFixed(2)}</p>
+      <p>Change: <span class="${stock.change >= 0 ? 'positive' : 'negative'}">${stock.change >= 0 ? '+' : ''}${stock.change.toFixed(2)}</span></p>
+      <p>More details can be fetched and shown here dynamically.</p>
+    `;
+  }
+
+  searchInput.addEventListener('input', () => {
+    renderStocks(searchInput.value);
+  });
+
+  // Initial render
+  renderStocks();
+  renderWatchlist();
+</script>
+</body>
+</html>
